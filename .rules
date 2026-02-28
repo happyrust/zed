@@ -188,3 +188,33 @@ Rules emerge from validated patterns, not one-off observations. The workflow is:
 1. Agent notes a pattern during a session.
 2. Team validates the pattern in code review.
 3. A dedicated commit adds the rule with context on *why* it exists.
+
+## Cursor Cloud specific instructions
+
+### Overview
+
+Zed is a GPU-accelerated code editor written in Rust (~228 crates). The main binary is `crates/zed`. Build/lint/test commands are documented in `docs/src/development/linux.md` and the project README.
+
+### Running the editor in the Cloud VM
+
+The VM has no physical GPU. To launch Zed with software rendering (lavapipe):
+
+```sh
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+  DISPLAY=:1 \
+  XDG_RUNTIME_DIR=/tmp/runtime-ubuntu \
+  /workspace/target/debug/zed
+```
+
+You can suppress the "Unsupported GPU" dialog by adding `ZED_ALLOW_EMULATED_GPU=1`.
+
+### Build, lint, test
+
+- **Build**: `cargo build` (debug) — first build ~12 min, incremental much faster
+- **Lint**: `./script/clippy` uses `--release --all-targets --all-features`; for a quick dev check on a single crate use `cargo clippy -p <crate>`
+- **Test**: `cargo test -p <crate>` for a single crate, `cargo test --workspace` for all (very slow)
+- Tests that depend on `gpui` with `test-support` feature may fail to compile if there are trait mismatches on this branch; non-GPUI crate tests (`rope`, `text`, `util`, `fuzzy`, etc.) work reliably
+
+### System dependencies
+
+`script/linux` installs all required apt packages. Additionally, for software rendering in the VM, `mesa-vulkan-drivers` and `vulkan-tools` are needed.
